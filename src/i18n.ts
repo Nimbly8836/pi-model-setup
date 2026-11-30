@@ -26,6 +26,7 @@ export function t(en: string, zh: string): string {
 }
 
 export const UPSTREAM_SOURCE = "upstream-model-list";
+export const MANUAL_CONTEXT_SOURCE = "manual-context-window";
 
 // Translate at display time, including source labels saved by older builds.
 export function sourceLabel(value: string): string {
@@ -35,6 +36,7 @@ export function sourceLabel(value: string): string {
       ["名称参考 ", "Name match: "], ["原厂目录参考 ", "Vendor catalog: "],
     ] as const;
     if (label === UPSTREAM_SOURCE || label === "上游模型列表") return t("Upstream model list", "上游模型列表");
+    if (label === MANUAL_CONTEXT_SOURCE) return t("Context window set manually", "上下文窗口手动设定");
     for (const [zh, en] of prefixes) {
       if (label.startsWith(zh)) return t(en, zh) + label.slice(zh.length);
     }

@@ -1,6 +1,6 @@
 {
   "name": "pi-model-setup",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "license": "MIT",
   "engines": { "node": ">=22.19.0" },
   "type": "module",
@@ -9,7 +9,7 @@
   "repository": { "type": "git", "url": "git+https://github.com/Nimbly8836/pi-model-setup.git" },
   "homepage": "https://github.com/Nimbly8836/pi-model-setup#readme",
   "bugs": { "url": "https://github.com/Nimbly8836/pi-model-setup/issues" },
-  "files": ["src/", "README.md", "README.zh-CN.md", "CHANGELOG.md"],
+  "files": ["src/", "README.md", "CHANGELOG.md"],
   "publishConfig": { "access": "public", "registry": "https://registry.npmjs.org/" },
   "pi": { "extensions": ["./src/index.ts"] },
   "scripts": {

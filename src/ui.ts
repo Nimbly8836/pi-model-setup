@@ -5,10 +5,11 @@ import {
 } from "./config.ts";
 import { editCredential, migratePasswordVault, type LocalVault } from "./credential-ui.ts";
 import { parseEndpointOptions, type EndpointOptions } from "./endpoint-options.ts";
+import { contextWindowSteps } from "./context-window.ts";
 import { showDashboard } from "./dashboard.ts";
 import type { ModelDraft } from "./import-models.ts";
 import { discoverAndImport } from "./import-ui.ts";
-import { LANGUAGES, sourceLabel, t, type Language } from "./i18n.ts";
+import { LANGUAGES, MANUAL_CONTEXT_SOURCE, sourceLabel, t, type Language } from "./i18n.ts";
 import { matchPreset } from "./presets.ts";
 import type { VaultHeader } from "./vault.ts";
 
@@ -26,6 +27,8 @@ const menuLabels = () => ({
 });
 const TITLE = "/model-setup";
 const STAY = Symbol("stay on endpoint");
+const CONTEXT_LEFT = "context-window:previous";
+const CONTEXT_RIGHT = "context-window:next";
 const API_LABEL = { "openai-completions": "Chat", "openai-responses": "Responses", "anthropic-messages": "Anthropic" };
 const tokenFormat = new Intl.NumberFormat("en-US");
 
@@ -124,6 +127,7 @@ async function editModel(ctx: ExtensionCommandContext, config: Config, endpoint:
     const name = `${t("Display name", "显示名")}${sep}${draft.name}`;
     const vision = `${t("Image input", "图片输入")}${sep}${toggleStatus(draft.input.includes("image"))}`;
     const reasoning = `Thinking${sep}${toggleStatus(draft.reasoning)}`;
+    const steps = contextWindowSteps(draft.contextWindow, draft.maxTokens);
     const action = await showDashboard(ctx, {
       title: `${TITLE} / ${endpoint.id} / ${id}`,
       summary: [showSource(draft.presetSource)],
@@ -131,7 +135,13 @@ async function editModel(ctx: ExtensionCommandContext, config: Config, endpoint:
       rows: [name, context, output, vision, reasoning].map((label) => {
         const separator = label.indexOf(sep);
         const field = label.slice(0, separator);
-        return { label, marker: field, cells: [field, label.slice(separator + sep.length)] };
+        const value = label.slice(separator + sep.length);
+        if (label !== context) return { label, marker: field, cells: [field, value] };
+        return {
+          label, marker: field, cells: [field, `${steps.left === undefined ? "" : "‹ "}${value}${steps.right === undefined ? "" : " ›"}`],
+          detail: [t("←/→ Common sizes · Enter Custom value", "←/→ 常用档位 · Enter 自定义")],
+          horizontal: { left: steps.left === undefined ? undefined : CONTEXT_LEFT, right: steps.right === undefined ? undefined : CONTEXT_RIGHT },
+        };
       }),
       cursor, activate: t("Edit field", "编辑字段"), back: t("Back without saving", "返回（不保存）"),
       actions: [
@@ -142,6 +152,10 @@ async function editModel(ctx: ExtensionCommandContext, config: Config, endpoint:
       ],
     });
     if (action === undefined) return;
+    if (action === CONTEXT_LEFT || action === CONTEXT_RIGHT) {
+      setManualContext(draft, action === CONTEXT_LEFT ? steps.left : steps.right);
+      continue;
+    }
     if (action === SAVE_MODEL) {
       const { contextWindow, maxTokens } = draft;
       if (contextWindow === undefined || maxTokens === undefined || !validLimits(contextWindow, maxTokens)) {
@@ -169,7 +183,8 @@ async function editModel(ctx: ExtensionCommandContext, config: Config, endpoint:
         if (count === undefined) throw new Error(t("Enter a positive token count, e.g. 200000 or 200k", "请输入正整数 token 数，例如 200000 或 200k"));
         return count;
       }, draft[field]?.toString());
-      if (count !== undefined) draft[field] = count;
+      if (field === "contextWindow") setManualContext(draft, count);
+      else if (count !== undefined) draft.maxTokens = count;
     } else if (action === name) {
       const value = await ask(ui, t("Display name", "显示名"), (value) => {
         if (/\p{Cc}/u.test(value)) throw new Error(t("Display name cannot contain control characters", "显示名不能含控制字符"));
@@ -188,6 +203,13 @@ async function editModel(ctx: ExtensionCommandContext, config: Config, endpoint:
       if (query !== undefined) await applyPreset(ctx, config, endpoint, draft, query);
     }
   }
+}
+
+function setManualContext(draft: ModelDraft, value: number | undefined) {
+  if (value === undefined || value === draft.contextWindow) return;
+  draft.contextWindow = value;
+  const sources = draft.presetSource?.split(" + ") ?? [];
+  if (!sources.includes(MANUAL_CONTEXT_SOURCE)) draft.presetSource = [...sources, MANUAL_CONTEXT_SOURCE].join(" + ");
 }
 
 function toggleStatus(value: boolean): string {

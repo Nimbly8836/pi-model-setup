@@ -10,6 +10,7 @@ export interface DashboardRow {
   cells: string[];
   detail?: string[];
   query?: string;
+  horizontal?: { left?: string; right?: string };
 }
 
 export interface DashboardAction {
@@ -96,6 +97,15 @@ export async function showDashboard(ctx: ExtensionCommandContext, screen: Dashbo
           return finish(ACTIONS);
         }
         if (!searching) {
+          const horizontal = selected()?.horizontal;
+          if (horizontal && matchesKey(data, "left")) {
+            if (horizontal.left) finish(horizontal.left);
+            return;
+          }
+          if (horizontal && matchesKey(data, "right")) {
+            if (horizontal.right) finish(horizontal.right);
+            return;
+          }
           const typed = decodeKittyPrintable(data) ?? data;
           const action = enabled.find(({ key, alternate }) => matchesKey(data, key)
             || (alternate && matchesKey(data, alternate)) || (/^[a-z]$/.test(key) && typed === key.toUpperCase()));

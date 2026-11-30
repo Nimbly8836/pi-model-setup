@@ -18,6 +18,8 @@ ENTRY = Path(__file__).resolve().parents[1] / "src/index.ts"
 PASSWORD = b"test-only-long-master-passphrase"
 API_KEY = b"$!workbench-fake-api-key"
 DOWN = b"\x1b[B"
+LEFT = b"\x1b[D"
+RIGHT = b"\x1b[C"
 ENTER = b"\r"
 
 
@@ -192,9 +194,17 @@ def smoke(directory, base_url):
         pi.expect("2 个就绪，1 个待补全")
         pi.send(ENTER)  # Review the incomplete model rather than skipping it.
         pi.expect("/model-setup / wb-test / unknown-meta")
-        pi.send(DOWN + ENTER)
-        pi.expect("上下文窗口：待填写（整数 token")
-        pi.send(b"32k" + ENTER)
+        pi.send(DOWN)
+        pi.expect("常用档位")
+        pi.send(RIGHT)
+        pi.expect("32768")
+        pi.send(RIGHT)
+        pi.expect("65536")
+        pi.send(LEFT)
+        pi.expect("32768")
+        pi.send(ENTER)
+        pi.expect("上下文窗口：32768（整数 token")
+        pi.send(b"\x15" + b"32k" + ENTER)
         pi.expect("32000")
         pi.send(DOWN + ENTER)
         pi.expect("最大输出：待填写（整数 token")
@@ -224,6 +234,7 @@ def smoke(directory, base_url):
     rows = {model["id"]: model for model in json.loads(saved)["providers"][0]["models"]}
     assert set(rows) == {"agy/claude-sonnet-5-5-high", "fixture", "gpt-4.1", "unknown-meta"}
     assert (rows["unknown-meta"]["contextWindow"], rows["unknown-meta"]["maxTokens"]) == (32000, 4000)
+    assert rows["unknown-meta"]["presetSource"] == "manual-context-window"
     assert rows["fixture"]["contextWindow"] == 32768
     assert rows["agy/claude-sonnet-5-5-high"]["contextWindow"] == 1_000_000
     assert rows["gpt-4.1"]["contextWindow"] > 500_000
