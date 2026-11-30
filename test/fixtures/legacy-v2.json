@@ -1,0 +1,27 @@
+{
+  "version": 2,
+  "vault": {
+    "salt": "oBEPx03MBpkTZ8CSM-mIsg",
+    "verifier": {
+      "nonce": "no_D2HOybGxOUqnV",
+      "tag": "fo6HiXzh4Ai9r1UGGfeP5A",
+      "ciphertext": "UjRY0SdbhbS5ekAIo6Ik6u7Q5rwd8y3Zi4JZ"
+    }
+  },
+  "providers": [
+    {
+      "id": "wb-test",
+      "api": "openai-completions",
+      "baseUrl": "https://legacy.test/v1",
+      "auth": {
+        "nonce": "CVLkDgK-Mi1W54Ug",
+        "tag": "EkQwN5idgfmaJH1P6gYaBQ",
+        "ciphertext": "-OWpupOtrFTO_cFlW4ox4nEH37UeVuzV"
+      },
+      "models": [
+        { "id": "fixture", "contextWindow": 32768, "maxTokens": 256, "reasoning": false, "input": ["text"] }
+      ]
+    }
+  ],
+  "presets": {}
+}

@@ -1,0 +1,6 @@
+node_modules/
+.pi/
+.env*
+config.json
+vault.key
+vault.key.*
