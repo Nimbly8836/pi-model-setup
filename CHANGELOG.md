@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.3
+
+- Fix local encrypted endpoints reporting `Provider is not configured` in a parent Pi session after a child sharing its model runtime exits. No credential migration is needed.
+
 ## 0.0.2
 
 - Use the GitHub README as the package README on npm.

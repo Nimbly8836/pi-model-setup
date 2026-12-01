@@ -25,6 +25,24 @@ function reservedIds(agentDirectory: string): Set<string> {
   return ids;
 }
 
+// The shared Pi runtime can retain a child's provider after session_shutdown. Never
+// reopen that session's vault or revive a credential that has since been edited away.
+function resolveAfterShutdown(path: string, keyPath: string, id: string, fingerprint: string) {
+  const temporary = new VaultSession();
+  try {
+    const { config } = loadConfig(path);
+    const current = config.providers.find((entry) => entry.id === id);
+    if (!current || !current.auth || current.auth === "missing" || config.vault?.mode !== "local") return;
+    if (JSON.stringify([current, config.vault]) !== fingerprint) return;
+    temporary.unlockLocal(config.vault, keyPath);
+    return temporary.decrypt(config.vault, current, current.auth);
+  } catch {
+    return undefined; // Missing, unreadable or invalid config/key: leave the provider unconfigured.
+  } finally {
+    temporary.lock();
+  }
+}
+
 export default function modelSetup(pi: ExtensionAPI) {
   // Keep the original data directory so existing configs and keys still load.
   const agentDirectory = getAgentDir();
@@ -33,7 +51,8 @@ export default function modelSetup(pi: ExtensionAPI) {
   const keyPath = join(directory, "vault.key");
   const registered = new Map<string, string>();
   const vault = new VaultSession();
-  pi.on("session_shutdown", () => { vault.lock(); });
+  let shutDown = false;
+  pi.on("session_shutdown", () => { shutDown = true; vault.lock(); });
 
   function sync(config: Config, report: (message: string) => void, inUse?: (id: string) => boolean): string[] {
     const header = config.vault;
@@ -71,7 +90,11 @@ export default function modelSetup(pi: ExtensionAPI) {
           async resolve() {
             let apiKey: string | undefined;
             if (auth === null) apiKey = "local";
-            else if (header && auth !== "missing") apiKey = vault.decrypt(header, provider, auth);
+            else if (header && auth !== "missing") {
+              apiKey = shutDown && header.mode === "local"
+                ? resolveAfterShutdown(path, keyPath, id, fingerprint)
+                : vault.decrypt(header, provider, auth);
+            }
             if (!apiKey) return;
             if (anthropicAuth === "bearer") {
               return { auth: { headers: { authorization: `Bearer ${apiKey}`, "x-api-key": null }, baseUrl }, source: "Model Setup" };

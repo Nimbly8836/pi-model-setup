@@ -163,10 +163,19 @@ def smoke(directory, base_url):
 
     models = subprocess.check_output([*args, "--list-models", "wb-test/fixture"])
     assert b"wb-test" in models, "Encrypted model should be available after restart"
-    with Terminal(args) as pi:
-        pi.send(b"/model wb-test/fixture\r")
-        pi.expect("Model: fixture")
-        pi.send(b"Local auth smoke test\r")
+    lifecycle_args = [arg for arg in args if arg != "--no-session"]
+    with Terminal([*lifecycle_args, "--model", "wb-test/fixture"]) as pi:
+        pi.send(b"Check stored key at startup\r")
+        pi.expect("workbench-fixture-auth-confirmed")
+        pi.send(b"Check stored key again in the same session\r")
+        pi.expect("workbench-fixture-auth-confirmed")
+        pi.send(b"/new\r")
+        pi.expect("New session started")
+        pi.send(b"Check stored key after a session switch\r")
+        pi.expect("workbench-fixture-auth-confirmed")
+        pi.send(b"/reload\r")
+        pi.expect("Reloaded keybindings")
+        pi.send(b"Check stored key after reloading extensions\r")
         pi.expect("workbench-fixture-auth-confirmed")
     with Terminal(args) as pi:
         pi.menu()
